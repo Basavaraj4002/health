@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clinical Patient Intake System</title>
+    
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* CSS Variables for easy theming */
+        :root {
+            --primary-color: #007bff;
+            --primary-hover: #0056b3;
+            --secondary-color: #6c757d;
+            --background-color: #f8f9fa;
+            --page-bg: #ffffff;
+            --text-color: #343a40;
+            --text-light: #6c757d;
+            --border-color: #dee2e6;
+            --shadow: 0 6px 24px rgba(0, 0, 0, 0.07);
+            --border-radius: 12px;
+        }
+
+        /* General Body & Layout */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 850px;
+        }
+
+        .page {
+            display: none;
+            background-color: var(--page-bg);
+            padding: 40px 50px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            margin: 20px 0;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Header */
+        header { text-align: center; margin-bottom: 40px; border-bottom: 1px solid var(--border-color); padding-bottom: 25px; }
+        header h1 { font-size: 2.2em; color: var(--primary-color); margin: 0; }
+        header p { color: var(--text-light); font-size: 1.1em; }
+        
+        /* Forms */
+        fieldset { border: 1px solid var(--border-color); padding: 20px; border-radius: 8px; margin-bottom: 25px; }
+        legend { font-weight: 600; color: var(--primary-color); padding: 0 10px; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; }
+        .form-group { margin-bottom: 20px; }
+        .form-group.full-width { grid-column: 1 / -1; }
+        label { display: block; font-weight: 600; margin-bottom: 8px; color: #495057; }
+        input[type="text"], input[type="number"], input[type="email"], input[type="tel"], select, textarea { width: 100%; padding: 12px 15px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 1em; box-sizing: border-box; transition: all 0.3s; }
+        input:focus, select:focus, textarea:focus { border-color: var(--primary-color); outline: none; box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.15); }
+        textarea { resize: vertical; min-height: 120px; }
+        
+        /* Custom Radio Buttons */
+        .radio-group { display: flex; align-items: center; gap: 20px; }
+        .radio-group label { margin: 0; font-weight: normal; cursor: pointer; display: flex; align-items: center; }
+        .radio-group input[type="radio"] { display: none; }
+        .radio-group label::before { content: ''; display: inline-block; width: 20px; height: 20px; border: 2px solid var(--border-color); border-radius: 50%; margin-right: 10px; transition: all 0.2s; }
+        .radio-group input[type="radio"]:checked + label::before { border-color: var(--primary-color); background-color: var(--primary-color); box-shadow: 0 0 0 3px white inset; }
+        
+        /* Buttons */
+        .button { display: inline-flex; align-items: center; gap: 8px; padding: 12px 25px; border: none; border-radius: 8px; font-size: 1.05em; font-weight: 600; cursor: pointer; text-decoration: none; transition: all 0.3s; }
+        .button-primary { background-color: var(--primary-color); color: white; }
+        .button-primary:hover { background-color: var(--primary-hover); transform: translateY(-3px); box-shadow: 0 4px 12px rgba(0, 123, 255, 0.2); }
+        .button-secondary { background-color: var(--secondary-color); color: white; }
+        .button-secondary:hover { background-color: #5a6268; transform: translateY(-3px); }
+        .button-container { display: flex; justify-content: center; gap: 15px; margin-top: 30px; }
+        
+        /* Welcome & Option Card Styles */
+        .welcome-options, .assessment-options { display: grid; gap: 20px; }
+        .welcome-options { grid-template-columns: 1fr; justify-items: center; }
+        .assessment-options { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+        .option-card { background-color: #fff; border: 1px solid var(--border-color); padding: 30px 40px; border-radius: var(--border-radius); width: 100%; max-width: 550px; text-decoration: none; color: inherit; cursor: pointer; transition: all 0.3s; position: relative; text-align: center; box-sizing: border-box; }
+        .option-card:hover { transform: translateY(-8px); box-shadow: var(--shadow); border-color: var(--primary-color); }
+        .option-card .icon { font-size: 2.5em; color: var(--primary-color); margin-bottom: 15px; }
+        .option-card h2 { margin: 0 0 10px 0; color: var(--text-color); }
+        
+        /* Camera & BMI Section */
+        #camera-container { border: 2px dashed var(--border-color); border-radius: 8px; display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 250px; background-color: #f8f9fa; }
+        video, canvas, #captured-image { max-width: 100%; border-radius: 6px; }
+        #bmi-visualizer { background-color: #e9ecef; border-radius: 8px; overflow: hidden; height: 30px; margin-top: 10px; }
+        #bmi-bar { height: 100%; width: 0; transition: all 0.5s ease-out; }
+        #bmi-display { text-align: center; font-size: 1.1em; font-weight: bold; margin-top: 10px;}
+        
+        /* Assessment Hub & Section View Styles */
+        #assessment-hub h2 { text-align: center; color: var(--text-light); margin-bottom: 30px; font-weight: 500;}
+        .option-card.completed { background-color: #f8f9fa; border-color: #28a745; opacity: 0.7; }
+        .option-card.completed:hover { transform: translateY(0); box-shadow: none; cursor: not-allowed; }
+        .completion-icon { position: absolute; top: 15px; right: 15px; font-size: 1.5em; color: #28a745; }
+        #assessment-section-view h3 { font-size: 1.4em; color: var(--primary-color); border-bottom: 2px solid var(--border-color); padding-bottom: 10px; margin-bottom: 25px; }
+        #section-nav { margin-top: 40px; display: flex; justify-content: center; gap: 15px; }
+        
+        /* Report & Search Results */
+        .report-section { margin-bottom: 30px; background: #fdfdfd; padding: 25px; border-radius: 8px; border: 1px solid var(--border-color); }
+        .report-section h2 { color: var(--primary-color); font-size: 1.6em; border-bottom: 2px solid var(--primary-color); padding-bottom: 10px; margin-top: 0; }
+        .report-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .report-item strong { color: var(--text-color); } .report-item span { color: var(--text-light); }
+        #report-photo { width: 150px; height: 150px; border-radius: 50%; object-fit: cover; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        #search-results { margin-top: 20px; min-height: 100px; position: relative; }
+        .patient-card { padding: 15px; border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 10px; display: flex; align-items: center; gap: 20px; cursor: pointer; transition: all 0.3s; }
+        .patient-card:hover { background-color: #f1f1f1; border-color: var(--primary-color); transform: translateX(5px); }
+        .patient-card img { width: 60px; height: 60px; border-radius: 50%; object-fit: cover; }
+
+        /* Helper Classes */
+        .hidden { display: none !important; }
+
+        /* Spinner */
+        .spinner { border: 5px solid #f3f3f3; border-top: 5px solid var(--primary-color); border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; position: absolute; top: 50%; left: 50%; margin-left: -25px; margin-top: -25px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Styles for non-scrolling New Patient Registration page */
+        #page-new-patient.active {
+            display: flex;
+            flex-direction: column;
+            max-height: 90vh;
+        }
+        #page-new-patient header {
+            flex-shrink: 0;
+        }
+        #page-new-patient #new-patient-form {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding-right: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- ================== PAGE 1: WELCOME SCREEN ================== -->
+    <div id="page-welcome" class="page active">
+        <header>
+            <h1><i class="fa-solid fa-clinic-medical"></i> Doctor's Portal</h1>
+            <p>Your centralized Patient Management System</p>
+        </header>
+        <div class="welcome-options">
+            <div class="option-card" onclick="navigateTo('page-new-patient')">
+                <div class="icon"><i class="fa-solid fa-user-plus"></i></div>
+                <h2>New Patient</h2>
+                <p>Register a new patient and conduct an initial assessment.</p>
+            </div>
+            <div class="option-card" onclick="navigateTo('page-follow-up')">
+                <div class="icon"><i class="fa-solid fa-user-doctor"></i></div>
+                <h2>Follow-up Patient</h2>
+                <p>Access and manage records of existing patients.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================== PAGE 2: NEW PATIENT FORM ================== -->
+    <div id="page-new-patient" class="page">
+        <header>
+            <h1><i class="fa-solid fa-notes-medical"></i> New Patient Registration</h1>
+        </header>
+        <form id="new-patient-form">
+            <fieldset>
+                <legend>Patient Photo</legend>
+                <div id="camera-container">
+                    <video id="video-feed" autoplay class="hidden"></video>
+                    <canvas id="canvas" class="hidden"></canvas>
+                    <img id="captured-image" class="hidden" alt="Patient Photo">
+                    <p id="camera-placeholder">Click 'Start Camera' to take a live photo.</p>
+                    <div class="button-container">
+                        <button type="button" id="start-camera-btn" class="button button-secondary"><i class="fa-solid fa-camera"></i> Start Camera</button>
+                        <button type="button" id="capture-btn" class="button button-primary hidden"><i class="fa-solid fa-circle-dot"></i> Capture</button>
+                        <button type="button" id="retake-btn" class="button button-secondary hidden"><i class="fa-solid fa-arrows-rotate"></i> Retake</button>
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset>
+                <legend>Personal Information</legend>
+                <div class="form-grid">
+                    <div class="form-group"><label for="name">Full Name</label><input type="text" id="name" required></div>
+                    <div class="form-group"><label for="age">Age</label><input type="number" id="age" required></div>
+                    <div class="form-group"><label for="blood-group">Blood Group</label><select id="blood-group"><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></div>
+                    <div class="form-group"><label>Sex</label><div class="radio-group"><input type="radio" id="male" name="sex" value="Male" checked><label for="male">Male</label><input type="radio" id="female" name="sex" value="Female"><label for="female">Female</label></div></div>
+                    <div class="form-group"><label for="phone">Phone No.</label><input type="tel" id="phone" required></div>
+                    <div class="form-group"><label for="email">Email</label><input type="email" id="email"></div>
+                    <div class="form-group full-width"><label for="address">Address</label><textarea id="address"></textarea></div>
+                </div>
+            </fieldset>
+
+            <fieldset>
+                <legend>Vitals & Medical History</legend>
+                <div class="form-grid">
+                    <div class="form-group"><label for="weight">Weight (kg)</label><input type="number" id="weight" step="0.1" required></div>
+                    <div class="form-group"><label for="height">Height (cm)</label><input type="number" id="height" step="0.1" required></div>
+                    <div class="form-group full-width">
+                        <label>Body Mass Index (BMI)</label>
+                        <div id="bmi-visualizer"><div id="bmi-bar"></div></div>
+                        <div id="bmi-display">Enter weight and height to calculate BMI</div>
+                    </div>
+                    <div class="form-group full-width"><label for="conditions">Any Previous Medical Conditions</label><textarea id="conditions" placeholder="e.g., Diabetes, Hypertension, Asthma, None"></textarea></div>
+                </div>
+            </fieldset>
+
+            <div class="button-container">
+                <button type="button" onclick="navigateTo('page-welcome')" class="button button-secondary"><i class="fa-solid fa-xmark"></i> Cancel</button>
+                <button type="submit" class="button button-primary">Continue to Assessment <i class="fa-solid fa-arrow-right"></i></button>
+            </div>
+        </form>
+    </div>
+
+    <!-- ================== PAGE 3: HEALTH ASSESSMENT (HUB & SECTION FORMS) ================== -->
+    <div id="page-assessment" class="page">
+        <header>
+            <h1><i class="fa-solid fa-heart-pulse"></i> Health Assessment</h1>
+            <p id="patient-header">For: Loading patient...</p>
+        </header>
+
+        <!-- Assessment Hub -->
+        <div id="assessment-hub">
+            <h2>Please select a section to begin the assessment.</h2>
+            <div class="assessment-options">
+                <div class="option-card" data-section="metabolism-content">
+                    <i class="fa-solid fa-check completion-icon hidden"></i>
+                    <div class="icon"><i class="fa-solid fa-bolt"></i></div>
+                    <h2>Metabolism</h2>
+                </div>
+                <div class="option-card" data-section="nutrition-content">
+                     <i class="fa-solid fa-check completion-icon hidden"></i>
+                    <div class="icon"><i class="fa-solid fa-apple-whole"></i></div>
+                    <h2>Nutrition</h2>
+                </div>
+                <div class="option-card" data-section="physical-content">
+                     <i class="fa-solid fa-check completion-icon hidden"></i>
+                    <div class="icon"><i class="fa-solid fa-person-running"></i></div>
+                    <h2>Physical</h2>
+                </div>
+            </div>
+            <div id="hub-footer" class="button-container hidden">
+                 <button type="button" id="proceed-summary-btn" class="button button-primary">Proceed to Final Summary <i class="fa-solid fa-arrow-right"></i></button>
+            </div>
+        </div>
+
+        <!-- Assessment Section View (shows one section at a time) -->
+        <div id="assessment-section-view" class="hidden">
+            <form id="assessment-form">
+                <!-- Section 1: Metabolism -->
+                <div id="metabolism-content" class="assessment-section hidden">
+                    <h3>Metabolism Assessment</h3>
+                    <div id="male-questions" class="hidden">
+                        <div class="form-group"><label>Energy Levels (1=Low, 5=High)</label><input type="range" min="1" max="5" value="3"></div>
+                        <div class="form-group"><label>Have you had unexplained weight changes?</label><select><option>No</option><option>Yes</option></select></div>
+                        <div class="form-group"><label>How is your body temperature sensation?</label><select><option>Normal</option><option>Often Colder</option><option>Often Hotter</option></select></div>
+                        <div class="form-group"><label>Have you noticed unusual hair loss or thinning?</label><select><option>No</option><option>Yes</option></select></div>
+                        <div class="form-group"><label>Have you had significant changes in libido?</label><select><option>No</option><option>Yes</option><option>Unsure</option></select></div>
+                        <div class="form-group"><label>Notes on Metabolism</label><textarea placeholder="Add specific notes here..."></textarea></div>
+                    </div>
+                    <div id="female-questions" class="hidden">
+                         <div class="form-group"><label>Energy Levels (1=Low, 5=High)</label><input type="range" min="1" max="5" value="3"></div>
+                        <div class="form-group"><label>Is your menstrual cycle regular?</label><select><option>Yes</option><option>No</option></select></div>
+                        <div class="form-group"><label>Have you had unexplained weight changes?</label><select><option>No</option><option>Yes</option></select></div>
+                        <div class="form-group"><label>How is your body temperature sensation?</label><select><option>Normal</option><option>Often Colder</option><option>Often Hotter</option></select></div>
+                        <div class="form-group"><label>Have you noticed changes in skin, hair, or nails?</label><select><option>No</option><option>Yes</option></select></div>
+                        <div class="form-group"><label>How would you describe mood swings around your cycle?</label><select><option>Minimal</option><option>Moderate</option><option>Severe</option></select></div>
+                        <div class="form-group"><label>Notes on Metabolism</label><textarea placeholder="Add specific notes here..."></textarea></div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Nutrition -->
+                <div id="nutrition-content" class="assessment-section hidden">
+                    <h3>Nutrition Assessment</h3>
+                    <div class="form-group"><label>How many meals do you typically have per day?</label><input type="number" value="3"></div>
+                    <div class="form-group"><label>What is your primary diet type?</label><input type="text" placeholder="e.g., Omnivore, Vegetarian"></div>
+                    <div class="form-group"><label>How often do you consume sugary drinks or processed foods?</label><select><option>Rarely</option><option>1-2 times a week</option><option>Several times a week</option><option>Daily</option></select></div>
+                    <div class="form-group"><label>Have you noticed any recent changes in your appetite?</label><select><option>No change</option><option>Increased appetite</option><option>Decreased appetite</option></select></div>
+                    <div class="form-group"><label>Do you take any dietary supplements?</label><input type="text" placeholder="e.g., Vitamin D, Iron, None"></div>
+                    <div class="form-group"><label>Do you have any known food allergies?</label><input type="text" placeholder="e.g., Peanuts, Gluten, None"></div>
+                    <div class="form-group"><label>How many glasses of water do you drink daily?</label><input type="number" value="8"></div>
+                    <div class="form-group"><label>Do you have frequent cravings for anything specific?</label><input type="text" placeholder="e.g., Sugar, Salt, None"></div>
+                    <div class="form-group"><label>Notes on Nutrition</label><textarea></textarea></div>
+                </div>
+
+                <!-- Section 3: Physical -->
+                <div id="physical-content" class="assessment-section hidden">
+                    <h3>Physical Assessment</h3>
+                    <div class="form-group"><label>How often do you exercise per week?</label><select><option>0 times</option><option>1-2 times</option><option>3-4 times</option><option>5+ times</option></select></div>
+                    <div class="form-group"><label>What type of physical activity do you mainly do?</label><input type="text" placeholder="e.g., Walking, Gym, Sports"></div>
+                    <div class="form-group"><label>How would you describe your typical workday?</label><select><option>Mostly Sedentary (desk job)</option><option>Light Activity (some walking)</option><option>Moderate Activity</option><option>Heavy Activity (manual labor)</option></select></div>
+                    <div class="form-group"><label>How do you feel when you wake up in the morning?</label><select><option>Rested and refreshed</option><option>Somewhat tired</option><option>Exhausted</option></select></div>
+                    <div class="form-group"><label>Rate your sleep quality (1=Poor, 5=Excellent)</label><input type="range" min="1" max="5" value="3"></div>
+                    <div class="form-group"><label>Do you experience any chronic aches or pains?</label><select><option>No</option><option>Yes</option></select></div>
+                    <div class="form-group"><label>Notes on Physical Health</label><textarea></textarea></div>
+                </div>
+
+                <!-- Section 4: Final Summary -->
+                <div id="summary-content" class="assessment-section hidden">
+                    <h3>Final Summary</h3>
+                    <div class="form-group full-width">
+                        <label>Additional Information / Doctor's Overall Summary</label>
+                        <textarea id="final-summary" placeholder="Summarize findings or add extra information..."></textarea>
+                    </div>
+                </div>
+
+                <!-- Navigation for the section views -->
+                <div id="section-nav"></div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- ================== PAGE 4: FINAL REPORT ================== -->
+    <div id="page-report" class="page">
+        <header>
+            <h1 id="report-patient-name">Patient Report</h1>
+            <p id="report-date"></p>
+        </header>
+        <section class="report-section">
+            <h2><i class="fa-solid fa-user"></i> Patient Demographics</h2>
+            <div style="display: flex; align-items: center; gap: 30px;">
+                <img id="report-photo" src="" alt="Patient Photo">
+                <div class="report-grid">
+                    <div class="report-item"><strong>Patient ID:</strong> <span id="report-id"></span></div>
+                    <div class="report-item"><strong>Age:</strong> <span id="report-age"></span></div>
+                    <div class="report-item"><strong>Sex:</strong> <span id="report-sex"></span></div>
+                    <div class="report-item"><strong>Phone:</strong> <span id="report-phone"></span></div>
+                    <div class="report-item full-width"><strong>Email:</strong> <span id="report-email"></span></div>
+                </div>
+            </div>
+        </section>
+        <section class="report-section">
+            <h2><i class="fa-solid fa-vial"></i> Vitals & Medical History</h2>
+            <div class="report-grid">
+                <div class="report-item"><strong>Blood Group:</strong> <span id="report-blood-group"></span></div>
+                <div class="report-item"><strong>Weight:</strong> <span id="report-weight"></span> kg</div>
+                <div class="report-item"><strong>Height:</strong> <span id="report-height"></span> cm</div>
+                <div class="report-item"><strong>BMI:</strong> <span id="report-bmi"></span></div>
+                <div class="report-item full-width"><strong>Previous Conditions:</strong> <span id="report-conditions"></span></div>
+            </div>
+        </section>
+        <section class="report-section">
+            <h2><i class="fa-solid fa-file-waveform"></i> Health Assessment</h2>
+            <div id="report-assessment-details"></div>
+        </section>
+        <section class="report-section">
+            <h2><i class="fa-solid fa-user-doctor"></i> Doctor's Final Summary</h2>
+            <p id="report-final-summary"></p>
+        </section>
+        <div class="button-container">
+            <button onclick="navigateTo('page-welcome')" class="button button-primary"><i class="fa-solid fa-house"></i> Return to Home</button>
+        </div>
+    </div>
+    
+    <!-- ================== PAGE 5: FOLLOW-UP SEARCH ================== -->
+    <div id="page-follow-up" class="page">
+        <header>
+            <h1><i class="fa-solid fa-magnifying-glass"></i> Find Existing Patient</h1>
+        </header>
+        <form id="my-patients-search-form">
+            <div class="form-group"><label for="my-patient-query">Search by Name, ID or Mobile No.</label><input type="text" id="my-patient-query" placeholder="e.g., John Doe, P16... or 555-1234"></div>
+            <div class="button-container"><button type="submit" class="button button-primary"><i class="fa-solid fa-search"></i> Search Patients</button></div>
+        </form>
+        <hr style="margin: 40px 0; border: 0; border-top: 1px solid var(--border-color);">
+        <h3>Search Results</h3>
+        <div id="search-results"><p>No search performed yet.</p></div>
+        <div class="button-container">
+            <button onclick="navigateTo('page-welcome')" class="button button-secondary"><i class="fa-solid fa-arrow-left"></i> Back to Home</button>
+        </div>
+    </div>
+</div> <!-- End of container -->
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    
+    // --- GLOBAL STATE & UTILITIES ---
+    let videoStream = null;
+    let capturedImageData = null;
+
+    const db = {
+        getPatients: () => JSON.parse(localStorage.getItem('patients')) || [],
+        savePatients: (patients) => localStorage.setItem('patients', JSON.stringify(patients)),
+    };
+    
+    const showSpinner = (container) => {
+        container.innerHTML = '<div class="spinner"></div>';
+    };
+
+    // --- PAGE NAVIGATION ---
+    window.navigateTo = (pageId, patientId = null) => {
+        const currentPage = document.querySelector('.page.active');
+        const targetPage = document.getElementById(pageId);
+        
+        if (currentPage) currentPage.classList.remove('active');
+        if (targetPage) targetPage.classList.add('active');
+
+        if (videoStream && pageId !== 'page-new-patient') {
+            videoStream.getTracks().forEach(track => track.stop());
+            videoStream = null;
+        }
+        
+        if (pageId === 'page-assessment' && patientId) {
+            sessionStorage.setItem('currentPatientId', patientId);
+            initAssessmentPage();
+        } else if (pageId === 'page-report' && patientId) {
+            sessionStorage.setItem('currentPatientId', patientId);
+            initReportPage();
+        } else if (pageId === 'page-follow-up') {
+            document.getElementById('my-patient-query').value = '';
+            document.getElementById('search-results').innerHTML = '<p>No search performed yet.</p>';
+        } else if (pageId === 'page-new-patient') {
+            document.getElementById('new-patient-form').reset();
+            document.getElementById('bmi-display').textContent = "Enter weight and height to calculate BMI";
+            document.getElementById('bmi-bar').style.width = '0%';
+            resetCamera();
+        }
+    };
+    
+    // PAGE 2: NEW PATIENT FORM
+    (function initNewPatientPage() {
+        const form = document.getElementById('new-patient-form');
+        const weightInput = document.getElementById('weight');
+        const heightInput = document.getElementById('height');
+        const bmiDisplay = document.getElementById('bmi-display');
+        const bmiBar = document.getElementById('bmi-bar');
+        const video = document.getElementById('video-feed');
+        const canvas = document.getElementById('canvas');
+        const capturedImage = document.getElementById('captured-image');
+        const startBtn = document.getElementById('start-camera-btn');
+        const captureBtn = document.getElementById('capture-btn');
+        const retakeBtn = document.getElementById('retake-btn');
+        const placeholder = document.getElementById('camera-placeholder');
+
+        window.resetCamera = () => {
+            capturedImageData = null;
+            capturedImage.classList.add('hidden');
+            retakeBtn.classList.add('hidden');
+            captureBtn.classList.add('hidden');
+            startBtn.classList.remove('hidden');
+            video.classList.add('hidden');
+            placeholder.classList.remove('hidden');
+            if (videoStream) {
+                videoStream.getTracks().forEach(track => track.stop());
+                videoStream = null;
+            }
+        }
+
+        startBtn.addEventListener('click', async () => {
+            try {
+                videoStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = videoStream;
+                video.classList.remove('hidden');
+                placeholder.classList.add('hidden');
+                startBtn.classList.add('hidden');
+                captureBtn.classList.remove('hidden');
+            } catch (err) { alert("Could not access camera. Please check permissions."); console.error("Camera access error:", err); }
+        });
+        captureBtn.addEventListener('click', () => {
+            canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            capturedImageData = canvas.toDataURL('image/jpeg');
+            capturedImage.src = capturedImageData;
+            capturedImage.classList.remove('hidden');
+            video.classList.add('hidden');
+            captureBtn.classList.add('hidden');
+            retakeBtn.classList.remove('hidden');
+            if (videoStream) { videoStream.getTracks().forEach(track => track.stop()); videoStream = null; }
+        });
+        retakeBtn.addEventListener('click', () => {
+            capturedImage.classList.add('hidden');
+            retakeBtn.classList.add('hidden');
+            startBtn.classList.remove('hidden');
+            placeholder.classList.remove('hidden');
+        });
+        
+        function calculateBMI() {
+            const weight = parseFloat(weightInput.value); const height = parseFloat(heightInput.value);
+            if (weight > 0 && height > 0) {
+                const bmi = weight / ((height / 100) ** 2);
+                let category, color, width;
+                if (bmi < 18.5) { category = "Underweight"; color = "#3498db"; width = "25%"; }
+                else if (bmi < 24.9) { category = "Normal weight"; color = "#2ecc71"; width = "50%"; }
+                else if (bmi < 29.9) { category = "Overweight"; color = "#f1c40f"; width = "75%"; }
+                else { category = "Obesity"; color = "#e74c3c"; width = "100%"; }
+                bmiDisplay.textContent = `BMI: ${bmi.toFixed(1)} (${category})`;
+                bmiBar.style.backgroundColor = color;
+                bmiBar.style.width = width;
+            } else {
+                bmiDisplay.textContent = "Enter weight and height to calculate BMI";
+                bmiBar.style.width = '0%';
+            }
+        }
+        weightInput.addEventListener('input', calculateBMI); heightInput.addEventListener('input', calculateBMI);
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const bmiText = bmiDisplay.textContent.match(/BMI: ([\d.]+) \((.+)\)/);
+            const newPatient = {
+                id: `P${Date.now()}`, photo: capturedImageData,
+                name: document.getElementById('name').value, age: document.getElementById('age').value,
+                bloodGroup: document.getElementById('blood-group').value,
+                sex: document.querySelector('input[name="sex"]:checked').value,
+                phone: document.getElementById('phone').value, email: document.getElementById('email').value,
+                address: document.getElementById('address').value,
+                weight: weightInput.value, height: heightInput.value,
+                bmi: bmiText ? bmiText[1] : 'N/A', bmiCategory: bmiText ? bmiText[2] : 'N/A',
+                previousConditions: document.getElementById('conditions').value,
+                assessment: {}, assignedDoctor: "doctor_123" 
+            };
+            const patients = db.getPatients(); patients.push(newPatient);
+            db.savePatients(patients);
+            navigateTo('page-assessment', newPatient.id);
+        });
+    })();
+    
+    // PAGE 3: ASSESSMENT HUB & SECTION FORMS
+    function initAssessmentPage() {
+        const patientId = sessionStorage.getItem('currentPatientId');
+        const patient = db.getPatients().find(p => p.id === patientId);
+        if (!patient) return navigateTo('page-welcome');
+        
+        document.getElementById('patient-header').textContent = `For: ${patient.name} (ID: ${patient.id})`;
+        
+        const hubView = document.getElementById('assessment-hub');
+        const sectionView = document.getElementById('assessment-section-view');
+        const navContainer = document.getElementById('section-nav');
+        const form = document.getElementById('assessment-form');
+
+        // Reset the entire assessment state for the new user
+        form.reset();
+        hubView.querySelectorAll('.option-card').forEach(card => {
+            card.classList.remove('completed');
+            card.querySelector('.completion-icon').classList.add('hidden');
+        });
+        document.getElementById('hub-footer').classList.add('hidden');
+        
+        // Setup gender-specific questions
+        document.getElementById('male-questions').classList.toggle('hidden', patient.sex !== 'Male');
+        document.getElementById('female-questions').classList.toggle('hidden', patient.sex !== 'Female');
+
+        let completedSections = new Set();
+        const totalSections = hubView.querySelectorAll('.option-card').length;
+        let currentSectionId = null;
+
+        const showView = (viewToShow) => {
+            hubView.classList.add('hidden');
+            sectionView.classList.add('hidden');
+            viewToShow.classList.remove('hidden');
+        };
+
+        const updateHubUI = () => {
+            hubView.querySelectorAll('.option-card').forEach(card => {
+                const sectionId = card.dataset.section;
+                if (completedSections.has(sectionId)) {
+                    card.classList.add('completed');
+                    card.querySelector('.completion-icon').classList.remove('hidden');
+                }
+            });
+            if (completedSections.size === totalSections) {
+                document.getElementById('hub-footer').classList.remove('hidden');
+            }
+        };
+        
+        const returnToHub = () => {
+            updateHubUI();
+            showView(hubView);
+        };
+        
+        const showSection = (sectionId) => {
+            currentSectionId = sectionId;
+            // Hide all sections first
+            sectionView.querySelectorAll('.assessment-section').forEach(s => s.classList.add('hidden'));
+            // Show the target section
+            document.getElementById(sectionId).classList.remove('hidden');
+            
+            updateSectionNav();
+            showView(sectionView);
+        };
+
+        const updateSectionNav = () => {
+            navContainer.innerHTML = ''; // Clear nav
+
+            const backButton = document.createElement('button');
+            backButton.type = 'button';
+            backButton.className = 'button button-secondary';
+            backButton.innerHTML = `<i class="fa-solid fa-list"></i> Back to Hub`;
+            backButton.onclick = returnToHub;
+            navContainer.appendChild(backButton);
+
+            if (currentSectionId !== 'summary-content') {
+                const submitSectionButton = document.createElement('button');
+                submitSectionButton.type = 'button';
+                submitSectionButton.className = 'button button-primary';
+                submitSectionButton.innerHTML = `Submit Section <i class="fa-solid fa-check"></i>`;
+                submitSectionButton.onclick = () => {
+                    completedSections.add(currentSectionId);
+                    returnToHub();
+                };
+                navContainer.appendChild(submitSectionButton);
+            } else {
+                const finalizeButton = document.createElement('button');
+                finalizeButton.type = 'submit'; // This will trigger the main form submission
+                finalizeButton.className = 'button button-primary';
+                finalizeButton.innerHTML = `<i class="fa-solid fa-file-invoice"></i> Create Report & Finalize`;
+                navContainer.appendChild(finalizeButton);
+            }
+        };
+
+        hubView.addEventListener('click', (e) => {
+            const card = e.target.closest('.option-card');
+            if (card && !card.classList.contains('completed')) {
+                showSection(card.dataset.section);
+            }
+        });
+        
+        document.getElementById('proceed-summary-btn').addEventListener('click', () => {
+            showSection('summary-content');
+        });
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const getAnswers = (containerId) => {
+                const answers = {};
+                // Only get answers from gender-appropriate sections
+                const visibleQuestions = document.querySelectorAll(`#${containerId} .form-group:not(.hidden), #${containerId} div:not(.hidden) .form-group`);
+                visibleQuestions.forEach((group) => {
+                    const label = group.querySelector('label')?.textContent;
+                    const input = group.querySelector('input, select, textarea');
+                    if(label && input) { answers[label] = input.value; }
+                });
+                return answers;
+            };
+
+            patient.assessment = {
+                metabolism: getAnswers('metabolism-content'),
+                nutrition: getAnswers('nutrition-content'),
+                physical: getAnswers('physical-content'),
+                finalSummary: document.getElementById('final-summary').value,
+            };
+            
+            const patients = db.getPatients();
+            const patientIndex = patients.findIndex(p => p.id === patientId);
+            if (patientIndex > -1) { patients[patientIndex] = patient; }
+            db.savePatients(patients);
+            navigateTo('page-report', patient.id);
+        });
+
+        // Initial view
+        returnToHub();
+    };
+
+    // PAGE 4: REPORT
+    function initReportPage() {
+        const patientId = sessionStorage.getItem('currentPatientId');
+        const patient = db.getPatients().find(p => p.id === patientId);
+        if (!patient) return navigateTo('page-welcome');
+
+        document.getElementById('report-patient-name').textContent = `Patient Report: ${patient.name}`;
+        document.getElementById('report-date').textContent = `Generated on: ${new Date().toLocaleDateString()}`;
+        document.getElementById('report-photo').src = patient.photo || 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
+        document.getElementById('report-id').textContent = patient.id;
+        document.getElementById('report-age').textContent = patient.age;
+        document.getElementById('report-sex').textContent = patient.sex;
+        document.getElementById('report-phone').textContent = patient.phone;
+        document.getElementById('report-email').textContent = patient.email || 'N/A';
+        document.getElementById('report-blood-group').textContent = patient.bloodGroup;
+        document.getElementById('report-weight').textContent = patient.weight;
+        document.getElementById('report-height').textContent = patient.height;
+        document.getElementById('report-bmi').textContent = `${patient.bmi} (${patient.bmiCategory})`;
+        document.getElementById('report-conditions').textContent = patient.previousConditions || 'None';
+        
+        const assessmentDetails = document.getElementById('report-assessment-details');
+        assessmentDetails.innerHTML = '';
+        const createAssessmentSection = (title, data) => {
+            if (!data || Object.keys(data).length === 0) return '';
+            let html = `<h4>${title}</h4><div class="report-grid">`;
+            for(const question in data) {
+                html += `<div class="report-item full-width"><strong>${question}:</strong> <span>${data[question]}</span></div>`;
+            }
+            return html + '</div>';
+        };
+        assessmentDetails.innerHTML += createAssessmentSection('Metabolism', patient.assessment?.metabolism);
+        assessmentDetails.innerHTML += createAssessmentSection('Nutrition', patient.assessment?.nutrition);
+        assessmentDetails.innerHTML += createAssessmentSection('Physical', patient.assessment?.physical);
+        document.getElementById('report-final-summary').textContent = patient.assessment?.finalSummary || "No summary provided.";
+    };
+
+    // PAGE 5: FOLLOW-UP SEARCH
+    (function initFollowUpPage() {
+        const form = document.getElementById('my-patients-search-form');
+        const queryInput = document.getElementById('my-patient-query');
+        const resultsDiv = document.getElementById('search-results');
+        
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const query = queryInput.value.toLowerCase().trim();
+            if(!query) { return; }
+
+            showSpinner(resultsDiv);
+            setTimeout(() => { // Simulate network delay
+                const allPatients = db.getPatients();
+                const results = allPatients.filter(p => 
+                    p.name.toLowerCase().includes(query) ||
+                    p.id.toLowerCase().includes(query) ||
+                    p.phone.includes(query)
+                );
+                displayResults(results);
+            }, 500);
+        });
+
+        function displayResults(patients) {
+            resultsDiv.innerHTML = patients.length === 0 ? '<p>No patients found.</p>' : '';
+            patients.forEach(patient => {
+                const card = document.createElement('div');
+                card.className = 'patient-card';
+                card.innerHTML = `<img src="${patient.photo || 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='}" alt="Patient photo"><div><strong>${patient.name}</strong><br><span>ID: ${patient.id}</span> | <span>Phone: ${patient.phone}</span></div>`;
+                card.onclick = () => navigateTo('page-report', patient.id);
+                resultsDiv.appendChild(card);
+            });
+        }
+    })();
+});
+</script>
+</body>
+</html>
